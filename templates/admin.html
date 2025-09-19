@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Panel de Validación</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>Pagos Pendientes</h1>
+  </header>
+  <main>
+    <div class="table-wrapper">
+      <table class="payments">!
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Número</th>
+            <th>Curso</th>
+            <th>Fecha</th>
+            <th>Comprobante</th>
+            <th>Estado</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for pago in pagos %}
+          <tr class="
+              {% if pago.estado == 'pendiente' %}estado-pendiente
+              {% elif pago.estado == 'aprobado' %}estado-aprobado
+              {% elif pago.estado == 'rechazado' %}estado-rechazado
+              {% endif %}
+            ">
+            <td>{{ pago.nombre }}</td>
+            <td>{{ pago.numero }}</td>
+            <td>{{ pago.curso }}</td>
+            <td>{{ pago.fecha }}</td>
+            <td class="thumb-cell">
+              {% if pago.imagen %}
+                <!-- AQUÍ AGREGAMOS EL CLICK PARA AMPLIAR -->
+                <img src="{{ url_for('static', filename='comprobantes/' ~ pago.imagen) }}" 
+                     class="thumb"
+                     onclick="openModal(this.src)">
+              {% else %}
+                <span class="no-img">Sin imagen</span>
+              {% endif %}
+            </td>
+            <td>{{ pago.estado }}</td>
+            <td class="actions">
+              <!-- Botones de acción ahora usan data-id y no navegan directamente -->
+              <button class="btn approve" data-id="{{ pago.id }}">✅</button>
+              <button class="btn reject"  data-id="{{ pago.id }}">❌</button>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Modal para imagen ampliada (MANTENEMOS ESTO DEL CÓDIGO NUEVO) -->
+  <div id="modal" class="modal" onclick="closeModal()">
+    <img id="modal-img" class="modal-content" onclick="event.stopPropagation()">
+  </div>
+
+  <!-- Script para el modal (TAMBIÉN DEL CÓDIGO NUEVO) -->
+  <script>
+    function openModal(src) {
+      const m = document.getElementById('modal');
+      const img = document.getElementById('modal-img');
+      img.src = src;
+      m.style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('modal').style.display = 'none';
+    }
+
+    // Cerrar con ESC
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+  </script>
+
+  <!-- Modal de confirmación -->
+  <div id="confirm-modal" class="confirm-modal">
+    <div class="confirm-card">
+      <p id="confirm-text">¿Estás seguro?</p>
+      <div class="confirm-buttons">
+        <button id="confirm-yes" class="btn approve">Sí</button>
+        <button id="confirm-no"  class="btn reject">No</button>
+      </div>
+    </div>
+  </div>
+
+
+
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const cm     = document.getElementById('confirm-modal');
+    const cText  = document.getElementById('confirm-text');
+    const btnYes = document.getElementById('confirm-yes');
+    const btnNo  = document.getElementById('confirm-no');
+
+    // SOLO botones con data-id (los de la tabla)
+    document.querySelectorAll('button[data-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isApprove = btn.classList.contains('approve');
+        const id        = btn.getAttribute('data-id');
+        const action    = isApprove ? 'aprobar' : 'rechazar';
+
+        cText.textContent = isApprove
+          ? '¿Confirmas que quieres APROBAR este pago?'
+          : '¿Confirmas que quieres RECHAZAR este pago?';
+
+        // Mostrar modal
+        cm.style.display = 'flex';
+
+        // Handler “Sí”
+        btnYes.onclick = async () => {
+          cm.style.display = 'none';
+          try {
+            const res = await fetch(`/${action}/${id}`, { method: 'GET' });
+            if (!res.ok) throw new Error(res.status);
+            location.reload();
+          } catch (err) {
+            alert('Hubo un error al procesar la petición.');
+            console.error(err);
+          }
+        };
+        // Handler “No”
+        btnNo.onclick = () => {
+          cm.style.display = 'none';
+        };
+      });
+    });
+
+    // Cerrar modal de confirmación con ESC
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') cm.style.display = 'none';
+    });
+  });
+  </script>
+
+
+
+
+</body>
+</html>

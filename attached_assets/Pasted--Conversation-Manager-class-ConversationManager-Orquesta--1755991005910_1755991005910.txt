@@ -1,0 +1,53 @@
+# ---------- Conversation Manager ----------
+class ConversationManager:
+    """
+    Orquesta:
+    - Detecta curso por keywords (un método por curso).
+    - Guarda curso elegido en BD.
+    - Delegación del flujo (texto y media) al módulo del curso.
+    - Maneja comandos globales (menu/inicio, asesor).
+    """
+
+    def __init__(self, services: Services):
+        self.sv = services
+        # Registro de cursos: nombre -> módulo
+        self.courses = {
+            "melamina": melamina,
+            # "futbol": futbol,
+            # "derecho": derecho,
+            # "libros": libros,
+            # "ventas": ventas,
+        }
+
+    # ---------- Detección por curso ----------
+    def detect_melamina(self, entrada: str) -> bool:
+        keywords = [
+            "melamina", "mueble", "muebles", "tablero", "carpinteria", "carpintería",
+            "melamine", "melam", "corte melamina", "curso melamina"
+        ]
+        return self.sv.matches_keyword(entrada, keywords)
+
+    def detect_futbol(self, entrada: str) -> bool:
+        keywords = ["futbol", "fútbol", "balon", "balón", "soccer", "liga", "entrenamiento futbol"]
+        return self.sv.matches_keyword(entrada, keywords)
+
+    def detect_derecho(self, entrada: str) -> bool:
+        keywords = ["derecho", "abogacia", "abogacía", "leyes", "constitucion", "constitución"]
+        return self.sv.matches_keyword(entrada, keywords)
+
+    def detect_libros(self, entrada: str) -> bool:
+        keywords = ["libros", "leer", "lectura", "ebook", "novela", "ensayo"]
+        return self.sv.matches_keyword(entrada, keywords)
+
+    def detect_ventas(self, entrada: str) -> bool:
+        keywords = ["ventas", "vender", "cerrar", "prospectos", "crm", "comercial"]
+        return self.sv.matches_keyword(entrada, keywords)
+
+    def detect_course(self, entrada: str) -> Optional[str]:
+        # Orden de prioridad. Agrega aquí tus otros detectores.
+        if self.detect_melamina(entrada): return "melamina"
+        if self.detect_futbol(entrada):   return "futbol"
+        if self.detect_derecho(entrada):  return "derecho"
+        if self.detect_libros(entrada):   return "libros"
+        if self.detect_ventas(entrada):   return "ventas"
+        return None
